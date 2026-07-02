@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Meridian Retail — Sales & Financial Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #F5F6F8;
+    --panel: #FFFFFF;
+    --ink: #131A2A;
+    --ink-soft: #5B6478;
+    --navy: #142850;
+    --navy-deep: #0B1730;
+    --teal: #00A896;
+    --amber: #F4A261;
+    --rose: #E8636B;
+    --line: #E4E7ED;
+    --radius: 14px;
+    --display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --body: 'Inter', 'Segoe UI', sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--ink);
+    min-height:100vh;
+    display:flex;
+  }
+
+  /* ---------- Sidebar nav ---------- */
+  .sidebar{
+    width:220px;
+    min-width:220px;
+    background: linear-gradient(180deg, var(--navy-deep), var(--navy));
+    color:#EAF0FA;
+    padding:28px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .brand{
+    font-family: var(--display);
+    font-weight:700;
+    font-size:1.15rem;
+    letter-spacing:0.02em;
+    margin-bottom:6px;
+  }
+  .brand span{ color: var(--teal); }
+  .brand-sub{
+    font-size:0.72rem;
+    color:#9FB0CE;
+    margin-bottom:28px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .nav-item{
+    padding:11px 14px;
+    border-radius:10px;
+    font-size:0.9rem;
+    font-weight:500;
+    color:#C4D0E6;
+    cursor:pointer;
+    transition:.15s;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .nav-item:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .nav-item.active{
+    background: var(--teal);
+    color: #06231F;
+    font-weight:700;
+  }
+  .sidebar-footer{
+    margin-top:auto;
+    font-size:0.72rem;
+    color:#7C8CAD;
+    line-height:1.5;
+    border-top:1px solid rgba(255,255,255,0.08);
+    padding-top:16px;
+  }
+
+  /* ---------- Main ---------- */
+  .main{ flex:1; padding:26px 34px 50px; max-width:1400px; }
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  .topbar h1{
+    font-family: var(--display);
+    font-size:1.55rem;
+    font-weight:700;
+  }
+  .topbar p{ color:var(--ink-soft); font-size:0.88rem; margin-top:4px; }
+
+  /* ---------- Filters (slicers) ---------- */
+  .filters{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:14px 16px;
+    margin-bottom:22px;
+    align-items:center;
+  }
+  .filters label{ font-size:0.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); display:block; margin-bottom:4px;}
+  .filters select, .filters input[type=date]{
+    padding:8px 10px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:#FAFBFC;
+    font-family:var(--body);
+    font-size:0.85rem;
+    color:var(--ink);
+  }
+  .filter-group{ min-width:140px; }
+  .reset-btn{
+    margin-left:auto;
+    background:var(--navy);
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:8px;
+    font-size:0.82rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .reset-btn:hover{ background:var(--navy-deep); }
+
+  /* ---------- KPI cards ---------- */
+  .kpi-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:16px;
+    margin-bottom:22px;
+  }
+  .kpi-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .kpi-card::before{
+    content:"";
+    position:absolute; top:0; left:0; width:4px; height:100%;
+    background:var(--accent, var(--teal));
+  }
+  .kpi-label{ font-size:0.76rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.05em; }
+  .kpi-value{ font-family:var(--display); font-size:1.7rem; font-weight:700; margin-top:6px; }
+  .kpi-delta{ font-size:0.78rem; margin-top:6px; font-weight:600; }
+  .kpi-delta.up{ color:var(--teal); }
+  .kpi-delta.down{ color:var(--rose); }
+
+  /* ---------- Chart panels ---------- */
+  .grid-2{ display:grid; grid-template-columns: 1.6fr 1fr; gap:16px; margin-bottom:16px; }
+  .grid-3{ display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px 10px;
+  }
+  .panel h3{
+    font-family:var(--display);
+    font-size:0.98rem;
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  .panel .sub{ font-size:0.76rem; color:var(--ink-soft); margin-bottom:10px; }
+  canvas{ max-height:280px; }
+
+  .legend-chip{
+    display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; color:var(--ink-soft); margin-right:14px;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+
+  @media (max-width: 1000px){
+    .sidebar{ display:none; }
+    .kpi-grid{ grid-template-columns:repeat(2,1fr); }
+    .grid-2, .grid-3{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">Meridian<span>Retail</span></div>
+  <div class="brand-sub">Financial Dashboard</div>
+  <div class="nav-item active" data-view="overview">📊 Overview</div>
+  <div class="nav-item" data-view="regions">🗺️ Regions</div>
+  <div class="nav-item" data-view="categories">🏷️ Categories</div>
+  <div class="sidebar-footer">
+    Dataset: Sales_Financial (sample)<br>
+    Last refreshed: Jul 2026
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <h1>Sales & Profit Performance</h1>
+      <p>Interactive view for stakeholders — filter below to drill into any region, category, or time range.</p>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Region</label>
+      <select id="fRegion">
+        <option value="all">All Regions</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Category</label>
+      <select id="fCategory">
+        <option value="all">All Categories</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>From</label>
+      <input type="date" id="fFrom">
+    </div>
+    <div class="filter-group">
+      <label>To</label>
+      <input type="date" id="fTo">
+    </div>
+    <button class="reset-btn" id="resetBtn">Reset filters</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent:var(--teal)">
+      <div class="kpi-label">Total Sales</div>
+      <div class="kpi-value" id="kpiSales">—</div>
+      <div class="kpi-delta up" id="kpiSalesDelta">—</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--navy)">
+      <div class="kpi-label">Total Profit</div>
+      <div class="kpi-value" id="kpiProfit">—</div>
+      <div class="kpi-delta up" id="kpiProfitDelta">—</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--amber)">
+      <div class="kpi-label">Profit Margin</div>
+      <div class="kpi-value" id="kpiMargin">—</div>
+      <div class="kpi-delta" id="kpiMarginDelta">—</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--rose)">
+      <div class="kpi-label">YoY Growth</div>
+      <div class="kpi-value" id="kpiGrowth">—</div>
+      <div class="kpi-delta" id="kpiGrowthDelta">—</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Sales & Profit Trend</h3>
+      <div class="sub">Monthly time-series across the selected filters</div>
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div class="panel">
+      <h3>Sales by Region</h3>
+      <div class="sub">Share of total sales</div>
+      <canvas id="regionChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="panel">
+      <h3>Sales by Category</h3>
+      <div class="sub">Category-wise comparison</div>
+      <canvas id="categoryChart"></canvas>
+    </div>
+    <div class="panel">
+      <h3>Profit Margin by Category</h3>
+      <div class="sub">Profit ÷ Sales, per category</div>
+      <canvas id="marginChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------------------------------------
+   1) SAMPLE "Sales_Financial" DATASET (generated in-browser)
+   Replace this block with Papa.parse(yourCSV) to use real data.
+--------------------------------------------------------- */
+const REGIONS = ["North","South","East","West"];
+const CATEGORIES = ["Electronics","Furniture","Clothing","Groceries"];
+const baseSales = {Electronics:42000, Furniture:26000, Clothing:19000, Groceries:31000};
+const regionMult = {North:1.15, South:0.95, East:1.05, West:0.85};
+
+function seededRandom(seed){ let x = Math.sin(seed)*10000; return x - Math.floor(x); }
+
+const records = [];
+let seed = 7;
+for (let y = 2024; y <= 2025; y++){
+  for (let m = 0; m < 12; m++){
+    const monthIdx = (y-2024)*12 + m; // 0..23
+    const seasonal = 1 + 0.18*Math.sin((m/12)*2*Math.PI + 1);
+    const trend = 1 + monthIdx*0.012; // gentle growth over time
+    REGIONS.forEach(region=>{
+      CATEGORIES.forEach(cat=>{
+        seed += 1;
+        const noise = 0.85 + seededRandom(seed)*0.3;
+        const sales = Math.round(baseSales[cat]*regionMult[region]*seasonal*trend*noise/4);
+        const marginBase = {Electronics:0.18, Furniture:0.22, Clothing:0.28, Groceries:0.12}[cat];
+        seed += 1;
+        const marginNoise = marginBase + (seededRandom(seed)-0.5)*0.05;
+        const profit = Math.round(sales*marginNoise);
+        records.push({
+          date: new Date(y, m, 1),
+          region, category: cat, sales, profit
+        });
+      });
+    });
+  }
+}
+
+/* ---------------------------------------------------------
+   2) FILTER STATE + POPULATE DROPDOWNS
+--------------------------------------------------------- */
+const fRegion = document.getElementById('fRegion');
+const fCategory = document.getElementById('fCategory');
+const fFrom = document.getElementById('fFrom');
+const fTo = document.getElementById('fTo');
+
+REGIONS.forEach(r=>{ const o=document.createElement('option'); o.value=r; o.textContent=r; fRegion.appendChild(o); });
+CATEGORIES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; fCategory.appendChild(o); });
+fFrom.value = "2024-01-01";
+fTo.value = "2025-12-01";
+
+function fmtMoney(n){
+  if (Math.abs(n) >= 1e6) return "$" + (n/1e6).toFixed(2) + "M";
+  if (Math.abs(n) >= 1e3) return "$" + (n/1e3).toFixed(1) + "K";
+  return "$" + n.toFixed(0);
+}
+function fmtMonth(d){ return d.toLocaleString('en-US',{month:'short', year:'2-digit'}); }
+
+/* ---------------------------------------------------------
+   3) CHART SETUP
+--------------------------------------------------------- */
+const palette = { teal:'#00A896', navy:'#142850', amber:'#F4A261', rose:'#E8636B', line:'#E4E7ED' };
+
+const trendCtx = document.getElementById('trendChart');
+const regionCtx = document.getElementById('regionChart');
+const categoryCtx = document.getElementById('categoryChart');
+const marginCtx = document.getElementById('marginChart');
+
+let trendChart, regionChart, categoryChart, marginChart;
+
+function buildCharts(labels, salesSeries, profitSeries, regionTotals, categoryTotals, marginByCategory){
+  const commonGrid = { color: palette.line, drawTicks:false };
+  const commonFont = { family:'Inter', size:11 };
+
+  if(trendChart) trendChart.destroy();
+  trendChart = new Chart(trendCtx, {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'Sales', data:salesSeries, borderColor:palette.teal, backgroundColor:'rgba(0,168,150,0.08)', fill:true, tension:0.35, pointRadius:0, borderWidth:2.5 },
+      { label:'Profit', data:profitSeries, borderColor:palette.navy, backgroundColor:'rgba(20,40,80,0.05)', fill:true, tension:0.35, pointRadius:0, borderWidth:2.5 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:true,
+      plugins:{ legend:{ position:'top', labels:{ font:commonFont, boxWidth:10, usePointStyle:true } } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:commonFont} }, y:{ grid:commonGrid, ticks:{font:commonFont, callback:v=>fmtMoney(v)} } }
+    }
+  });
+
+  if(regionChart) regionChart.destroy();
+  regionChart = new Chart(regionCtx, {
+    type:'doughnut',
+    data:{ labels:Object.keys(regionTotals), datasets:[{ data:Object.values(regionTotals),
+      backgroundColor:[palette.teal, palette.navy, palette.amber, palette.rose], borderWidth:2, borderColor:'#fff' }]},
+    options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{font:commonFont, boxWidth:10, usePointStyle:true} } } }
+  });
+
+  if(categoryChart) categoryChart.destroy();
+  categoryChart = new Chart(categoryCtx, {
+    type:'bar',
+    data:{ labels:Object.keys(categoryTotals), datasets:[{ label:'Sales', data:Object.values(categoryTotals),
+      backgroundColor: palette.teal, borderRadius:6, maxBarThickness:46 }]},
+    options:{ responsive:true, plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:commonFont} }, y:{ grid:commonGrid, ticks:{font:commonFont, callback:v=>fmtMoney(v)} } } }
+  });
+
+  if(marginChart) marginChart.destroy();
+  marginChart = new Chart(marginCtx, {
+    type:'bar',
+    data:{ labels:Object.keys(marginByCategory), datasets:[{ label:'Margin %', data:Object.values(marginByCategory).map(v=>+(v*100).toFixed(1)),
+      backgroundColor: palette.amber, borderRadius:6, maxBarThickness:46 }]},
+    options:{ responsive:true, plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:commonFont} }, y:{ grid:commonGrid, ticks:{font:commonFont, callback:v=>v+'%'} } } }
+  });
+}
+
+/* ---------------------------------------------------------
+   4) FILTER + AGGREGATE + RENDER
+--------------------------------------------------------- */
+function applyFilters(){
+  const region = fRegion.value, category = fCategory.value;
+  const from = new Date(fFrom.value), to = new Date(fTo.value);
+
+  const filtered = records.filter(r=>{
+    if(region!=='all' && r.region!==region) return false;
+    if(category!=='all' && r.category!==category) return false;
+    if(r.date < from || r.date > to) return false;
+    return true;
+  });
+
+  // Monthly aggregation for trend
+  const monthMap = {};
+  filtered.forEach(r=>{
+    const key = r.date.getFullYear()+'-'+r.date.getMonth();
+    if(!monthMap[key]) monthMap[key] = {date:r.date, sales:0, profit:0};
+    monthMap[key].sales += r.sales;
+    monthMap[key].profit += r.profit;
+  });
+  const monthKeys = Object.keys(monthMap).sort((a,b)=> monthMap[a].date - monthMap[b].date);
+  const labels = monthKeys.map(k=>fmtMonth(monthMap[k].date));
+  const salesSeries = monthKeys.map(k=>monthMap[k].sales);
+  const profitSeries = monthKeys.map(k=>monthMap[k].profit);
+
+  // Region totals
+  const regionTotals = {};
+  REGIONS.forEach(r=>regionTotals[r]=0);
+  filtered.forEach(r=>{ regionTotals[r.region]+=r.sales; });
+
+  // Category totals + margin
+  const categoryTotals = {}, categoryProfit = {};
+  CATEGORIES.forEach(c=>{ categoryTotals[c]=0; categoryProfit[c]=0; });
+  filtered.forEach(r=>{ categoryTotals[r.category]+=r.sales; categoryProfit[r.category]+=r.profit; });
+  const marginByCategory = {};
+  CATEGORIES.forEach(c=> marginByCategory[c] = categoryTotals[c] ? categoryProfit[c]/categoryTotals[c] : 0);
+
+  // KPIs
+  const totalSales = filtered.reduce((s,r)=>s+r.sales,0);
+  const totalProfit = filtered.reduce((s,r)=>s+r.profit,0);
+  const margin = totalSales ? totalProfit/totalSales : 0;
+
+  // YoY growth: compare 2025 vs 2024 within filtered set
+  const sales2024 = filtered.filter(r=>r.date.getFullYear()===2024).reduce((s,r)=>s+r.sales,0);
+  const sales2025 = filtered.filter(r=>r.date.getFullYear()===2025).reduce((s,r)=>s+r.sales,0);
+  const growth = sales2024 ? (sales2025-sales2024)/sales2024 : 0;
+
+  document.getElementById('kpiSales').textContent = fmtMoney(totalSales);
+  document.getElementById('kpiProfit').textContent = fmtMoney(totalProfit);
+  document.getElementById('kpiMargin').textContent = (margin*100).toFixed(1)+'%';
+  document.getElementById('kpiGrowth').textContent = (growth>=0?'+':'')+(growth*100).toFixed(1)+'%';
+
+  document.getElementById('kpiSalesDelta').textContent = filtered.length + ' records in range';
+  document.getElementById('kpiProfitDelta').textContent = 'Across ' + (region==='all'?REGIONS.length:1) + ' region(s)';
+  document.getElementById('kpiMarginDelta').textContent = 'Sales-weighted average';
+  const growthEl = document.getElementById('kpiGrowthDelta');
+  growthEl.textContent = '2024 → 2025';
+  growthEl.className = 'kpi-delta ' + (growth>=0 ? 'up':'down');
+
+  buildCharts(labels, salesSeries, profitSeries, regionTotals, categoryTotals, marginByCategory);
+}
+
+/* ---------------------------------------------------------
+   5) EVENTS
+--------------------------------------------------------- */
+[fRegion, fCategory, fFrom, fTo].forEach(el=> el.addEventListener('change', applyFilters));
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  fRegion.value='all'; fCategory.value='all'; fFrom.value='2024-01-01'; fTo.value='2025-12-01';
+  applyFilters();
+});
+
+// Nav menu (simple scroll/switch placeholder — all data already visible on one page)
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    const view = item.dataset.view;
+    if(view==='regions') document.querySelector('.grid-2').scrollIntoView({behavior:'smooth'});
+    if(view==='categories') document.querySelector('.grid-3').scrollIntoView({behavior:'smooth'});
+    if(view==='overview') window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+
+applyFilters();
+</script>
+</body>
+</html>
